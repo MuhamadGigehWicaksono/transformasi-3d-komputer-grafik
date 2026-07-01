@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164/examples/jsm/"
+  }
+}
+</script>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Digital Museum — Interactive Gallery</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body> 
+
+<!-- LOADING SCREEN -->
+<div id="loadingScreen">
+    <div class="loading-inner">
+        <div class="loading-logo">🏛</div>
+        <div class="loading-title">DIGITAL MUSEUM</div>
+        <div class="loading-bar-wrap">
+            <div class="loading-bar" id="loadingBar"></div>
+        </div>
+        <div class="loading-text" id="loadingText">Memuat artefak...</div>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast"></div>
+
+<!-- ACHIEVEMENT MODAL -->
+<div id="achievementModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-icon">🏆</div>
+        <h2>Tur Selesai!</h2>
+        <p>Anda telah melihat semua artefak di Digital Museum. Terima kasih telah berkunjung.</p>
+        <button id="closeAchievement" class="modal-btn">Tutup</button>
+    </div>
+</div>
+
+<!-- KEYBOARD SHORTCUTS PANEL -->
+<div id="shortcutsPanel" class="modal-overlay">
+    <div class="modal-card shortcuts-card">
+        <h2>⌨ Pintasan Keyboard</h2>
+        <div class="shortcut-row"><kbd>←</kbd><kbd>→</kbd><span>Artefak sebelumnya / berikutnya</span></div>
+        <div class="shortcut-row"><kbd>ESC</kbd><span>Batalkan pilihan</span></div>
+        <div class="shortcut-row"><kbd>T</kbd><span>Mulai / hentikan tur otomatis</span></div>
+        <div class="shortcut-row"><kbd>N</kbd><span>Ganti mode siang / malam</span></div>
+        <div class="shortcut-row"><kbd>G</kbd><span>Toggle grid</span></div>
+        <div class="shortcut-row"><kbd>S</kbd><span>Ambil screenshot</span></div>
+        <div class="shortcut-row"><kbd>/</kbd><span>Fokus pencarian</span></div>
+        <div class="shortcut-row"><kbd>?</kbd><span>Tampilkan / sembunyikan panel ini</span></div>
+        <button id="closeShortcuts" class="modal-btn">Mengerti</button>
+    </div>
+</div>
+
+<!-- HEADER -->
+<header id="topbar">
+    <div class="logo-group">
+        <span class="logo-icon">🏛</span>
+        <div>
+            <div class="logo">DIGITAL MUSEUM</div>
+            <div class="subtitle">Interactive Virtual Gallery</div>
+        </div>
+    </div>
+
+    <div class="header-center">
+        <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input type="text" id="searchInput" class="search-input" placeholder="Cari artefak... ( / )">
+            <div id="searchResults" class="search-results"></div>
+        </div>
+    </div>
+
+    <div class="header-actions">
+        <button class="hdr-btn" id="btnTour" title="Tur Otomatis (T)">▶</button>
+        <button class="hdr-btn" id="btnDayNight" title="Mode Siang/Malam (N)">☀</button>
+        <button class="hdr-btn" id="btnGrid" title="Toggle Grid (G)">⊞</button>
+        <button class="hdr-btn" id="btnAxes" title="Toggle Axes">⌖</button>
+        <button class="hdr-btn" id="btnScreenshot" title="Screenshot (S)">📷</button>
+        <button class="hdr-btn" id="btnHelp" title="Bantuan (?)">?</button>
+        <button class="hdr-btn" id="btnFullscreen" title="Fullscreen">⛶</button>
+    </div>
+</header>
+
+<!-- TOUR BANNER -->
+<div id="tourBanner">
+    <span class="tour-pulse"></span>
+    <span>Mode Tur Otomatis Aktif</span>
+    <button id="btnStopTour">Hentikan</button>
+</div>
+
+<!-- LAYOUT -->
+<div id="layout">
+
+    <!-- LEFT PANEL -->
+    <aside id="leftPanel">
+
+        <div class="panel-section">
+            <div class="panel-label">PROGRES KUNJUNGAN</div>
+            <div class="progress-wrap">
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="visitProgress" style="width:0%"></div>
+                </div>
+                <div class="progress-text"><span id="visitedCount">0</span> dari <span id="totalCount">5</span> artefak dilihat</div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">NAVIGASI</div>
+            <div class="control-hint">
+                <div class="hint-row"><span class="hint-key">🖱 Drag</span><span>Putar kamera</span></div>
+                <div class="hint-row"><span class="hint-key">🔍 Scroll</span><span>Zoom in/out</span></div>
+                <div class="hint-row"><span class="hint-key">👆 Klik</span><span>Pilih artefak</span></div>
+                <div class="hint-row"><span class="hint-key">← →</span><span>Ganti artefak</span></div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">ARTEFAK</div>
+            <div id="artifactList" class="artifact-list"></div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">MINIMAP</div>
+            <div class="minimap-wrap">
+                <canvas id="minimapCanvas" width="220" height="220"></canvas>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- VIEWPORT THREE.JS -->
+    <main id="container">
+        <div class="crosshair" id="crosshair"></div>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside id="rightPanel">
+
+        <div class="panel-section artifact-card" id="artifactCard">
+            <div class="panel-label">ARTEFAK DIPILIH</div>
+            <div class="artifact-icon-big" id="artifactIcon">🏺</div>
+            <div class="artifact-name-big" id="objectNameSidebar">Belum ada pilihan</div>
+            <div class="artifact-desc" id="artifactDesc">Klik artefak di museum untuk melihat detail dan mengontrol transformasinya.</div>
+
+            <div class="guide-box" id="guideBox" style="display:none">
+                <div class="guide-label">📖 PEMANDU AUDIO</div>
+                <p id="guideText" class="guide-text"></p>
+            </div>
+
+            <div class="card-actions" id="cardActions" style="display:none">
+                <button id="btnArtifactShot" class="mini-btn">📷 Foto Artefak</button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">POSISI & TRANSFORM</div>
+            <div class="stat-grid">
+                <div class="stat-box"><div class="stat-label">X</div><div class="stat-value" id="posX">0.00</div></div>
+                <div class="stat-box"><div class="stat-label">Y</div><div class="stat-value" id="posY">0.00</div></div>
+                <div class="stat-box"><div class="stat-label">Z</div><div class="stat-value" id="posZ">0.00</div></div>
+            </div>
+            <div class="stat-grid mt-8">
+                <div class="stat-box"><div class="stat-label">ROT X</div><div class="stat-value" id="rotX">0°</div></div>
+                <div class="stat-box"><div class="stat-label">ROT Y</div><div class="stat-value" id="rotY">0°</div></div>
+                <div class="stat-box"><div class="stat-label">ROT Z</div><div class="stat-value" id="rotZ">0°</div></div>
+            </div>
+            <div class="scale-row mt-8">
+                <div class="stat-label">SCALE</div>
+                <div class="scale-bar-wrap"><div class="scale-bar-fill" id="scaleFill" style="width:25%"></div></div>
+                <div class="stat-value" id="scaleVal">1.00×</div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">PENCAHAYAAN</div>
+            <div class="light-indicator">
+                <div class="light-bulb" id="lightBulb">💡</div>
+                <div>
+                    <div class="stat-label">INTENSITAS</div>
+                    <div class="light-bar-wrap"><div class="light-bar-fill" id="lightFill" style="width:40%"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <span id="position" style="display:none"></span>
+        <span id="rotation" style="display:none"></span>
+        <span id="scale" style="display:none"></span>
+
+    </aside>
+
+</div>
+
+<!-- LABEL -->
+<div id="label">
+    <div class="label-inner">
+        <span class="label-icon" id="labelIcon">🏺</span>
+        <div>
+            <div class="label-sub">Artefak Dipilih</div>
+            <h2 id="objectName">Belum memilih objek</h2>
+        </div>
+        <div class="label-nav">
+            <button id="navPrev" class="label-nav-btn" title="Sebelumnya (←)">‹</button>
+            <button id="navNext" class="label-nav-btn" title="Berikutnya (→)">›</button>
+        </div>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+    <span>© 2026 Digital Museum</span>
+    <span class="footer-sep">·</span>
+    <span>Three.js Interactive Gallery</span>
+    <span class="footer-sep">·</span>
+    <span>Teknik Informatika</span>
+    <span class="footer-sep">·</span>
+    <span id="fpsCounter">60 FPS</span>
+</footer>
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>
